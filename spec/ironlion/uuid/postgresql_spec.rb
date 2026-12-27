@@ -341,6 +341,20 @@ RSpec.describe IronLion::UUID::PostgreSQL, :postgresql do
     expect(decoded(uuid, with: format).spot.geohash).to eq("u4pruydq")
   end
 
+  it "reads a record column containing the trigger delimiter, a quote and a backslash" do
+    tenant_format = IronLion::UUID.define { tenant bits: 20 }
+    spec = tenant_format.to_h
+    spec[:fields][1][:record_methods] = ["owner's\\tenant$ironlion$"]
+    generator = described_class.new(spec)
+    db.exec(generator.install_sql)
+    sql(%(CREATE TABLE orders (id uuid, "owner's\\tenant$ironlion$" numeric)))
+    db.exec(generator.trigger_sql("orders"))
+
+    uuid = value("INSERT INTO orders VALUES (NULL, 4211) RETURNING id")
+
+    expect(decoded(uuid, with: tenant_format).tenant).to eq(4211)
+  end
+
   describe "the insert trigger with custom geohash coordinates" do
     let(:location_format) { IronLion::UUID.define { spot geohash: 8 } }
 

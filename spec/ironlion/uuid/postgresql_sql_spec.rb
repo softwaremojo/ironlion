@@ -204,6 +204,26 @@ RSpec.describe "PostgreSQL SQL generation" do
     end
   end
 
+  it "keeps the trigger delimiter out of record column literals" do
+    spec = formats[:minimal].to_h
+    spec[:fields][1][:record_methods] = [:primary, "backup$ironlion$"]
+
+    sql = IronLion::UUID::PostgreSQL.new(spec).install_sql
+
+    expect(sql).to include("ironlion_row(_row, 'primary', E'backup\\x24ironlion\\x24')")
+  end
+
+  [nil, 42, "", :""].each do |invalid|
+    it "rejects #{invalid.inspect} as a fallback record column at SQL generation" do
+      spec = formats[:minimal].to_h
+      spec[:fields][1][:record_methods] = [:tenant, invalid]
+      postgresql = IronLion::UUID::PostgreSQL.new(spec)
+
+      expect { postgresql.install_sql }
+        .to raise_error(IronLion::UUID::ConfigurationError, /tenant.*record_methods/)
+    end
+  end
+
   it "generates custom coordinate lookup and uses the built-ins when omitted" do
     spec = IronLion::UUID.define { spot geohash: 8 }.to_h
     field = spec[:fields].find { |entry| entry[:kind] == :geohash }

@@ -50,7 +50,7 @@ module IronLion
           end
 
           pairs.map do |pair|
-            latitude, longitude = pair.map { |name| "(_row ->> #{coordinate_key(name)})" }
+            latitude, longitude = pair.map { |name| "(_row ->> #{column_key(name)})" }
             present = "#{latitude} IS NOT NULL AND #{longitude} IS NOT NULL"
             encode = "ironlion_geohash(#{latitude}::numeric, " \
                      "#{longitude}::numeric, #{field[:chars]})"
@@ -59,12 +59,14 @@ module IronLion
         end
 
         def coordinate_pair?(pair)
-          pair.is_a?(Array) && pair.size == 2 && pair.all? do |name|
-            (name.is_a?(String) || name.is_a?(Symbol)) && !name.to_s.empty?
-          end
+          pair.is_a?(Array) && pair.size == 2 && pair.all? { column_name?(it) }
         end
 
-        def coordinate_key(name)
+        def column_name?(name)
+          (name.is_a?(String) || name.is_a?(Symbol)) && !name.to_s.empty?
+        end
+
+        def column_key(name)
           key = name.to_s
           return literal(key) unless key.match?(/[\\$]/)
 
@@ -115,12 +117,12 @@ module IronLion
 
         def sql_columns(field)
           methods = field[:record_methods]
-          unless methods.is_a?(Array) && !methods.empty?
+          unless methods.is_a?(Array) && !methods.empty? && methods.all? { column_name?(it) }
             raise ConfigurationError,
-                  "#{field[:name]} (#{field[:kind]}) is missing :record_methods in format spec"
+                  "#{field[:name]} record_methods must be a non-empty array of non-empty strings or symbols"
           end
 
-          methods.map { literal(it) }.join(", ")
+          methods.map { column_key(it) }.join(", ")
         end
 
         def sql_input(name) = "#{identifier(name)}, ironlion_setting(#{literal(name)})"
