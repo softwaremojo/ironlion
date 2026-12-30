@@ -26,10 +26,11 @@ module IronLion
         end
 
         def encode(field, value)
-          text_input = value.is_a?(String) || value.is_a?(Symbol)
-          return encode(field, value.id) if !text_input && value.respond_to?(:id)
+          return Base36.encode(value, chars) if value.is_a?(String) || value.is_a?(Symbol)
+          return encode(field, value.id) if value.respond_to?(:id) && !value.id.nil?
 
-          Base36.encode(value, chars)
+          raise InvalidValueError,
+                "#{field.name} must be text (String or Symbol, or something with a text #id), not #{value.inspect}"
         rescue ArgumentError => e
           raise InvalidValueError, "#{field.name} #{value.inspect} #{e.message}"
         end

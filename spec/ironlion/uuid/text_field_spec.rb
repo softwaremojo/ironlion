@@ -60,6 +60,25 @@ RSpec.describe "Alphanumeric text fields" do
         .to raise_error(IronLion::UUID::ConfigurationError, /chars: 1..23/)
     end
 
+    it "rejects non-text values instead of coercing them" do
+      expect { subdomain_for(subdomain: 42) }
+        .to raise_error(IronLion::UUID::InvalidValueError, /subdomain.*42/)
+    end
+
+    it "rejects objects whose #id is nil, naming the original object" do
+      record = Struct.new(:id).new(nil)
+
+      expect { subdomain_for(subdomain: record) }
+        .to raise_error(IronLion::UUID::InvalidValueError, /subdomain.*#{Regexp.escape(record.inspect)}/)
+    end
+
+    it "rejects objects whose #id is not text" do
+      record = Struct.new(:id).new(42)
+
+      expect { subdomain_for(subdomain: record) }
+        .to raise_error(IronLion::UUID::InvalidValueError, /subdomain.*42/)
+    end
+
     it "describes the field in chars when no value is found" do
       expect { subdomain_for }.to raise_error(
         IronLion::UUID::MissingValueError, /`subdomain chars: 6, from:/
