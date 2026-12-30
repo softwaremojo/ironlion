@@ -119,6 +119,48 @@ RSpec.describe "Generating and parsing" do
     expect(outer.created_at).to eq(nested.created_at)
   end
 
+  it "does not advance a counter clock on failed generate calls" do
+    format = IronLion::UUID.define do
+      created_at time: 10; tenant bits: 16; sequence bits: 2
+    end
+    wall = 1000
+    format.clock.source = -> { wall }
+    first = format.generate(tenant: 1)
+
+    expect { format.generate }.to raise_error(IronLion::UUID::MissingValueError)
+    expect { format.generate(tenant: "bad") }
+      .to raise_error(IronLion::UUID::InvalidValueError)
+    expect { format.generate(tenant: 1, sequence: 0) }
+      .to raise_error(IronLion::UUID::InvalidValueError)
+    wall = 2000
+    expect { format.generate(tenant: 1) }.to raise_error(IronLion::UUID::OverflowError)
+    wall = 1000
+    second = format.generate(tenant: 1)
+
+    expect(second.created_at).to eq(first.created_at)
+    expect([first.sequence, second.sequence]).to eq([0, 1])
+  end
+
+  it "lets a counter format resolver mint another ID on the same format" do
+    format = nil
+    nested = nil
+    resolver = lambda {
+      nested = format.generate(tenant: 2)
+      1
+    }
+    format = IronLion::UUID.define do
+      tenant bits: 16, from: resolver
+      sequence bits: 2
+    end
+    format.clock.source = -> { 1000 }
+
+    outer = format.generate
+
+    expect([nested.tenant, outer.tenant]).to eq([2, 1])
+    expect([nested.sequence, outer.sequence]).to eq([0, 1])
+    expect(outer.created_at).to eq(nested.created_at)
+  end
+
   it "orders the sequence but not the UUID when a preceding field decreases" do
     format = IronLion::UUID.define do
       tenant bits: 20

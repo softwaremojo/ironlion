@@ -43,6 +43,16 @@ RSpec.describe IronLion::UUID::Clock do
     expect(neg_clock.tick).to eq([-49_999, 0])
   end
 
+  it "commits counter state only after with_counter_timestamp succeeds" do
+    expect(clock.with_counter_timestamp { |ms, seq| [ms, seq] }).to eq([1000, 0])
+
+    expect do
+      clock.with_counter_timestamp { raise "encoding failed" }
+    end.to raise_error(RuntimeError, "encoding failed")
+
+    expect(clock.tick).to eq([1000, 1])
+  end
+
   it "never repeats under contention" do
     format = IronLion::UUID.define { sequence bits: 4 }
     threads = Array.new(8) do

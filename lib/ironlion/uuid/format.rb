@@ -48,6 +48,7 @@ module IronLion
       def generate(record = nil, **values)
         reject_unknown! values
         return generate_without_counter(record, values) unless @counter || values[@time.name]
+        return generate_with_counter(record, values) unless values[@time.name]
 
         millisecond, sequence = timestamp(values)
         generation = Generation.new(record:, values:, millisecond:, sequence:)
@@ -114,16 +115,36 @@ module IronLion
       private
 
       def generate_without_counter(record, values)
-        # A resolver can run application code. Resolve fields before taking the
-        # clock lock so the lock only covers timestamp encoding and ID assembly.
         generation = Generation.new(record:, values:, millisecond: nil, sequence: nil)
-        suffix = @fields.drop(1).sum do |field|
-          field.shift_into_payload(field.behavior.raw_value(field, generation))
-        end
+        fixed = fixed_payload(generation)
 
         @clock.with_counterless_timestamp do |millisecond|
           raw_time = @time.behavior.encode_explicit(@time, millisecond)
-          build_id(@time.shift_into_payload(raw_time) | suffix)
+          build_id(@time.shift_into_payload(raw_time) | fixed)
+        end
+      end
+
+      def generate_with_counter(record, values)
+        generation = Generation.new(record:, values:, millisecond: nil, sequence: nil)
+        fixed = fixed_payload(generation)
+
+        @clock.with_counter_timestamp do |millisecond, sequence|
+          raw_time = @time.behavior.encode_explicit(@time, millisecond)
+          counter_generation = generation.with(millisecond:, sequence:)
+          raw_counter = @counter.behavior.raw_value(@counter, counter_generation)
+          shifted_counter = @counter.shift_into_payload(raw_counter)
+          build_id(@time.shift_into_payload(raw_time) | shifted_counter | fixed)
+        end
+      end
+
+      # A resolver can run application code. Resolve non-time, non-counter
+      # fields before taking the clock lock so the lock only covers timestamp
+      # (and counter) encoding and ID assembly.
+      def fixed_payload(generation)
+        @fields.drop(1).sum do |field|
+          next 0 if field.equal?(@counter)
+
+          field.shift_into_payload(field.behavior.raw_value(field, generation))
         end
       end
 

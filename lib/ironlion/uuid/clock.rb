@@ -29,21 +29,7 @@ module IronLion
       def tick
         return with_counterless_timestamp { |millisecond| [millisecond, nil] } unless @sequence_max
 
-        @mutex.synchronize do
-          current = now
-
-          if @last.nil? || current > @last
-            @last = current
-            @sequence = 0
-          elsif @sequence < @sequence_max
-            @sequence += 1
-          else
-            @last += 1
-            @sequence = 0
-          end
-
-          [@last, @sequence]
-        end
+        with_counter_timestamp { |millisecond, sequence| [millisecond, sequence] }
       end
 
       # Commit the hold only after the timestamp has been encoded successfully.
@@ -53,6 +39,26 @@ module IronLion
           millisecond = @last && @last > current ? @last : current
           result = yield millisecond
           @last = millisecond
+          result
+        end
+      end
+
+      # Commit counter state only after time and counter encoding succeed.
+      def with_counter_timestamp
+        @mutex.synchronize do
+          current = now
+
+          millisecond, sequence = if @last.nil? || current > @last
+                                    [current, 0]
+                                  elsif @sequence < @sequence_max
+                                    [@last, @sequence + 1]
+                                  else
+                                    [@last + 1, 0]
+                                  end
+
+          result = yield millisecond, sequence
+          @last = millisecond
+          @sequence = sequence
           result
         end
       end
