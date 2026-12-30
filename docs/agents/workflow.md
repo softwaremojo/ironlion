@@ -24,9 +24,9 @@ what is specific to their task; everything here applies to all of them.
 
 ## Branch and PR
 
-- Fetch first, then branch from `origin/main`: `git fetch origin`. Don't build on another
-  session's branch. Use a separate `git worktree` per issue when running parallel
-  sessions on the same machine so checkouts never share a working tree or `main` ref.
+- Fetch first, then start in a fresh worktree branched from `origin/main`:
+  `git fetch origin && git worktree add -b <branch> ../ironlion-<n> origin/main`.
+  Don't build on another session's branch or share the main checkout's working tree.
 - Enable the local guardrail once per clone: `git config core.hooksPath .githooks`
   (blocks accidental commits directly on `main`).
 - Open the PR against `main`, with `Closes #<n>` in the body. Format the PR body using

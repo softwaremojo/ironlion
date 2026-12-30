@@ -87,6 +87,7 @@ License: MIT.
 - Issues: GitHub Issues for softwaremojo/ironlion, via the gh CLI. See `docs/agents/issue-tracker.md`.
 - Triage labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
 - Domain docs: single-context, `GLOSSARY.md` and `docs/adr/` at the repo root, created lazily. See `docs/agents/domain.md`.
-- Workflow: one session per `ready-for-agent` issue, coordinated by an orchestrator
-  session. Sessions merge their own PR once CI is green and the orchestrator has
-  checked the acceptance criteria. See `docs/agents/workflow.md`.
+- Workflow: one session per `ready-for-agent` issue, always starting in a fresh
+  `git worktree` from `origin/main`, coordinated by an orchestrator session.
+  Sessions merge their own PR once CI is green and the orchestrator has checked
+  the acceptance criteria. See `docs/agents/workflow.md`.
