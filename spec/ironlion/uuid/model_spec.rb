@@ -95,6 +95,33 @@ RSpec.describe "The model field" do
         .to raise_error(IronLion::UUID::ConfigurationError, /gives id 1 to more than one model/)
     end
 
+    context "with non-mapping YAML" do
+      before { FileUtils.mkdir_p(File.dirname(path)) }
+
+      it "refuses a scalar document" do
+        File.write(path, "just a string\n")
+        expect { described_class.new(path).id_for("Order") }
+          .to raise_error(IronLion::UUID::ConfigurationError, /#{Regexp.escape(path)}.*`models:`/)
+      end
+
+      it "refuses an array document" do
+        File.write(path, "- Order\n")
+        expect { described_class.new(path).id_for("Order") }
+          .to raise_error(IronLion::UUID::ConfigurationError, /#{Regexp.escape(path)}.*`models:`/)
+      end
+
+      it "refuses a false document" do
+        File.write(path, "false\n")
+        expect { described_class.new(path).id_for("Order") }
+          .to raise_error(IronLion::UUID::ConfigurationError, /#{Regexp.escape(path)}.*`models:`/)
+      end
+
+      it "treats an empty document as an empty model table" do
+        File.write(path, "")
+        expect(described_class.new(path).to_h).to eq({})
+      end
+    end
+
     context "with malformed YAML" do
       let(:diagnostic) { /#{Regexp.escape(path)}.*flow sequence.*line 2/ }
 

@@ -135,7 +135,14 @@ module IronLion
       end
 
       def read(text)
-        document = YAML.safe_load(text, filename: path) || {}
+        document = YAML.safe_load(text, filename: path)
+        return {}.freeze if document.nil?
+
+        unless document.is_a?(Hash)
+          raise ConfigurationError,
+                "#{path} must map model names to positive integers under `models:`"
+        end
+
         models = document.fetch("models", nil) || {}
         validate!(models)
         models.freeze

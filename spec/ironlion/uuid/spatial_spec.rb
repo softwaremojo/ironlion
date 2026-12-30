@@ -135,6 +135,7 @@ RSpec.describe "Spatial fields" do
       it { rejects("u4pru", /5-character geohash; 11 are needed/) }
       it { rejects("u4pruydqqva", /not a geohash/) }
       it { rejects(42, /not a position/) }
+      it { rejects({ 1 => 2 }, /not a position/) }
 
       it "names the coordinate methods it looked for" do
         expect { spot_for(Struct.new(:name).new("x")) }

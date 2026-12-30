@@ -87,10 +87,18 @@ module IronLion
       end
 
       def hash_coordinates(hash)
-        hash = hash.transform_keys(&:to_sym)
-        latitude = hash[:latitude] || hash[:lat]
-        longitude = hash[:longitude] || hash[:lng] || hash[:lon]
-        [latitude, longitude] if latitude.is_a?(Numeric) && longitude.is_a?(Numeric)
+        return unless string_or_symbol_keys?(hash)
+
+        coords = hash.transform_keys(&:to_sym)
+        position = [
+          coords[:latitude] || coords[:lat],
+          coords[:longitude] || coords[:lng] || coords[:lon]
+        ]
+        position if position.all?(Numeric)
+      end
+
+      def string_or_symbol_keys?(hash)
+        hash.each_key.all? { it.is_a?(String) || it.is_a?(Symbol) }
       end
 
       def from_string(input, chars)
