@@ -457,6 +457,23 @@ RSpec.describe IronLion::UUID::PostgreSQL, :postgresql do
       expect(decoded(uuid, with: spatial).cell).to eq("8928308280fffff")
     end
 
+    it "gives every FieldSql row helper a variadic signature" do
+      install(format)
+      field_sql = IronLion::UUID::PostgreSQL::FieldSql
+      helpers = field_sql::SQL_TYPES.each_key.filter_map do |kind|
+        expr = field_sql.row_expression(name: "x", kind:, chars: 8, record_methods: %w[a b])
+        expr&.slice(/\bironlion_row\w*(?=\()/)
+      end.uniq
+
+      query = <<~SQL
+        SELECT proname, pg_get_function_identity_arguments(oid)
+        FROM pg_proc
+        WHERE proname = ANY($1::text[]) AND pronamespace = 'ironlion_spec'::regnamespace
+      SQL
+      rows = sql(query, "{#{helpers.join(',')}}").to_h
+      expect(rows).to eq(helpers.to_h { [it, "row_data jsonb, VARIADIC columns text[]"] })
+    end
+
     it "replaces an older non-variadic ironlion_row_model signature on reinstall" do
       sql(<<~SQL)
         CREATE FUNCTION ironlion_row_model(row_data jsonb, model_column text) RETURNS numeric

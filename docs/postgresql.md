@@ -18,7 +18,8 @@ covers how it is built and what is settled.
 ## Value resolution in SQL
 
 - The trigger reads the inserted row as jsonb, using the same column conventions as the
-  Ruby `Resolver`. An integer `ironlion_model` column overrides the trigger's model number.
+  Ruby `Resolver`. For model fields, `ironlion_row_model` checks the candidate columns in
+  `record_methods` in order; the first non-null integer overrides the trigger's model number.
 - `ironlion.<field>` settings take the place of `ENV["IRONLION_<FIELD>"]`.
 - STI subclasses are numbered by their `base_class` in both back ends,
   including when generating a trigger from a hash with `table_path`.

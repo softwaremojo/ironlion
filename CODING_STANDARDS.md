@@ -74,11 +74,13 @@ code before the fix; the PR says so when it matters.
 ## Line length
 
 **Judgement: lines aim for 72 characters and stay within 90** in code and
-comments. Past 90 is fine when breaking the line would hurt more than its
-length does: a long URL in a comment, a string a reader searches for whole, a
-sentence that just needs saying. Weigh whether the long line earns it, rather
-than counting characters. The limit holds for every line a change adds, even in
-a file whose older lines run longer: those predate the rule.
+comments. RuboCop enforces a hard ceiling of 120 in Ruby (`.rubocop.yml`);
+this 72/90 rule is the softer readability target for reviewers. Past 90 is fine
+when breaking the line would hurt more than its length does: a long URL in a
+comment, a string a reader searches for whole, a sentence that just needs
+saying. Weigh whether the long line earns it, rather than counting characters.
+The limit holds for every line a change adds, even in a file whose older lines
+run longer: those predate the rule.
 
 ## Names
 
