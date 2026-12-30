@@ -3,8 +3,8 @@
 # Runs examples tagged :postgresql against a real database, each inside a
 # transaction (with its own schema) that is rolled back afterwards.
 # Set IRONLION_TEST_DATABASE_URL to point elsewhere; without a reachable
-# database the examples are skipped. Set IRONLION_REQUIRE_DATABASE (as CI
-# does) to make them fail instead, so a broken database can't pass silently.
+# database the examples are skipped. Set IRONLION_REQUIRE_DATABASE to a truthy
+# value (e.g. 1, as CI does) to make them fail instead, so a broken database can't pass silently.
 module PostgreSQLHelpers
   DATABASE = ENV.fetch("IRONLION_TEST_DATABASE_URL", "postgres:///ironlion_test")
   FALSY_VALUES = %w[0 false no].freeze
@@ -33,7 +33,7 @@ module PostgreSQLHelpers
   def self.error = @error
 
   # The reason to skip an example that needs the database, or a raise when
-  # IRONLION_REQUIRE_DATABASE is set.
+  # IRONLION_REQUIRE_DATABASE is truthy.
   def self.unavailable(error)
     reason = "no PostgreSQL at #{DATABASE}"
     return reason unless REQUIRE_DATABASE
