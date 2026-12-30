@@ -10,7 +10,7 @@ module IronLion
       NAME = /\A[a-z_][a-z0-9_]*\z/
 
       # A field becomes a reader on its ids, so it may not shadow methods ids
-      # rely on. Harmless Object methods (display, format, ...) stay available.
+      # rely on. Harmless Object methods (display, status, ...) stay available.
       RESERVED = (
         %i[class hash send public_send object_id freeze frozen? dup clone itself then tap
            is_a? kind_of? instance_of? respond_to? nil? method methods] +

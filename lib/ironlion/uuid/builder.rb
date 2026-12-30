@@ -4,7 +4,7 @@ module IronLion
   module UUID
     # The receiver of a format block. Every method call is a field declaration,
     # name first: `tenant bits: 20`. It inherits from BasicObject so that
-    # ordinary names (hash, format, display, ...) are free to be fields.
+    # ordinary names (display, status, ...) are free to be fields.
     class Builder < BasicObject
       def self.build(&block)
         unless block

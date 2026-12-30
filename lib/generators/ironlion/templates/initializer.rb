@@ -10,7 +10,7 @@
 # the row's columns play the record and `ironlion.<field>` settings play ENV:
 #   ALTER DATABASE <%= Rails.application.class.module_parent_name.underscore %>_production SET ironlion.node = '1';
 IronLion::UUID.configure do
-  model    bits: 10  # 1,024 models, numbered in config/ironlion.yml
+  model    bits: 10  # 1,023 models, numbered in config/ironlion.yml
 
   # tenant   bits: 20  # read from each record's tenant_id
   # node     bits: 8   # ENV["IRONLION_NODE"] / ironlion.node
