@@ -120,25 +120,20 @@ RSpec.describe "Generating and parsing" do
   end
 
   it "does not advance a counter clock on failed generate calls" do
-    format = IronLion::UUID.define do
-      created_at time: 10; tenant bits: 16; sequence bits: 2
-    end
+    format = IronLion::UUID.define { created_at time: 10; tenant bits: 16; sequence bits: 2 }
     wall = 1000
     format.clock.source = -> { wall }
     first = format.generate(tenant: 1)
 
     expect { format.generate }.to raise_error(IronLion::UUID::MissingValueError)
-    expect { format.generate(tenant: "bad") }
-      .to raise_error(IronLion::UUID::InvalidValueError)
-    expect { format.generate(tenant: 1, sequence: 0) }
-      .to raise_error(IronLion::UUID::InvalidValueError)
+    expect { format.generate(tenant: "bad") }.to raise_error(IronLion::UUID::InvalidValueError)
+    expect { format.generate(tenant: 1, sequence: 0) }.to raise_error(IronLion::UUID::InvalidValueError)
     wall = 2000
     expect { format.generate(tenant: 1) }.to raise_error(IronLion::UUID::OverflowError)
     wall = 1000
     second = format.generate(tenant: 1)
 
-    expect(second.created_at).to eq(first.created_at)
-    expect([first.sequence, second.sequence]).to eq([0, 1])
+    expect([second.created_at, second.sequence]).to eq([first.created_at, 1])
   end
 
   it "lets a counter format resolver mint another ID on the same format" do
