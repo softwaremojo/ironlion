@@ -16,3 +16,12 @@ if [ -n "$staged_rb" ]; then
   git diff --cached --name-only -z --diff-filter=ACMR -- '*.rb' '*.rake' 'Gemfile' 'Rakefile' |
     xargs -0 bundle exec rubocop --force-exclusion
 fi
+
+staged_rs=$(git diff --cached --name-only --diff-filter=ACMR -- 'rust/*.rs' 'rust/**/*.rs')
+if [ -n "$staged_rs" ]; then
+  if ! command -v cargo >/dev/null 2>&1 && [ -d "$HOME/.cargo/bin" ]; then
+    PATH="$HOME/.cargo/bin:$PATH"
+    export PATH
+  fi
+  cargo fmt --manifest-path rust/Cargo.toml --check
+fi

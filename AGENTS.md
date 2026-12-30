@@ -58,10 +58,13 @@ changing the Railtie, installer, `RecordIds` or generator, read `docs/rails.md`.
 ## Commands
 
 ```bash
-git config core.hooksPath .githooks   # enable local pre-commit guard (blocks commits on main)
+git config core.hooksPath .githooks   # enable local pre-commit guard (main + rubocop + rustfmt)
 bundle exec rake                     # specs + RuboCop (default task)
 bundle exec rspec
 bundle exec rubocop
+cargo fmt --manifest-path rust/Cargo.toml --check
+cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path rust/Cargo.toml --locked
 ```
 
 In non-interactive shells where `PATH` is minimal, ensure mise shims (`~/.local/share/mise/shims`),

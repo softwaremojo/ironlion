@@ -28,12 +28,14 @@ what is specific to their task; everything here applies to all of them.
   `git fetch origin && git worktree add -b <branch> ../ironlion-<n> origin/main`.
   Don't build on another session's branch or share the main checkout's working tree.
 - Enable the local guardrail once per clone: `git config core.hooksPath .githooks`
-  (blocks accidental commits directly on `main`).
+  (blocks accidental commits directly on `main`, runs RuboCop on staged Ruby files,
+  and runs `cargo fmt --check` on staged `rust/` files).
 - Open the PR against `main`, with `Closes #<n>` in the body. Format the PR body using
   the `/pr` skill (`Summary`, `Evidence`, `Merge Danger`).
 - PRs are squash-merged: the PR title becomes the commit subject on `main` and
-  the PR body its message. Write them as a good commit message, and edit them
-  when the change does; branch commit messages don't reach `main`.
+  the PR body its message. Use Conventional Commits for the title (`type(scope): summary`,
+  e.g. `fix: ...` or `fix(postgresql): ...`), and edit it when the change does;
+  branch commit messages don't reach `main`.
 - Keep the change to what the issue asks. `README.md` and `AGENTS.md` are shared
   by every PR, so keep edits there small and local. When they conflict on
   rebase, keep both sides' meaning.
@@ -48,7 +50,9 @@ what is specific to their task; everything here applies to all of them.
   /opt/homebrew/opt/postgresql@17/bin/dropdb ironlion_test_<n>   # when done
   ```
 
-- `bundle exec rake` (RSpec and RuboCop) must pass. Run `:postgresql` specs against
+- `bundle exec rake` (RSpec and RuboCop) must pass. When touching `rust/`, also run
+  `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, and
+  `cargo test --locked` inside `rust/`. Run `:postgresql` specs against
   `ironlion_test_<n>` whenever PostgreSQL is reachable, and report whether the
   `:postgresql` and `:active_record` examples ran or were skipped.
 - Anything the suite can't reach (the Railtie, the generator), check by hand in

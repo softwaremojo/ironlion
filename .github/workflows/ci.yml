@@ -44,6 +44,20 @@ jobs:
           bundler-cache: true
       - run: bundle exec rake
 
+  pr-title:
+    name: PR title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Conventional Commits title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! printf '%s\n' "$PR_TITLE" | grep -Eq '^(feat|fix|chore|refactor|docs|test|build|ci|perf|style|revert)(\([^)]+\))?!?: .+'; then
+            echo "error: PR title must follow Conventional Commits (type(scope): summary), got: $PR_TITLE" >&2
+            exit 1
+          fi
+
   rust:
     name: Rust codec
     runs-on: ubuntu-latest
@@ -52,8 +66,9 @@ jobs:
         working-directory: rust
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: rustup toolchain install stable --profile minimal --component rustfmt
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
       - run: cargo +stable fmt --check
+      - run: cargo +stable clippy --all-targets -- -D warnings
       - run: cargo +stable test --locked
 
   # The main ruleset requires a check named `test`. Both the Ruby/PostgreSQL
