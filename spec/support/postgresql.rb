@@ -7,8 +7,15 @@
 # does) to make them fail instead, so a broken database can't pass silently.
 module PostgreSQLHelpers
   DATABASE = ENV.fetch("IRONLION_TEST_DATABASE_URL", "postgres:///ironlion_test")
+  FALSY_VALUES = %w[0 false no].freeze
+
+  def self.env_flag?(value)
+    normalized = value.to_s.strip.downcase
+    !normalized.empty? && !FALSY_VALUES.include?(normalized)
+  end
+
   # Read once at load time: spec_helper clears IRONLION_* around each example.
-  REQUIRE_DATABASE = ENV.key?("IRONLION_REQUIRE_DATABASE")
+  REQUIRE_DATABASE = env_flag?(ENV.fetch("IRONLION_REQUIRE_DATABASE", nil))
 
   def self.connection
     return @connection if defined?(@connection)
