@@ -3,12 +3,16 @@ use crate::{Error, FieldValue};
 const DIGITS: &[u8; 36] = b"0123456789abcdefghijklmnopqrstuvwxyz";
 const RADIX: u128 = DIGITS.len() as u128;
 
+fn max_value(chars: u8) -> u128 {
+    // The largest encoding has `chars` digits, all with bijective value 36.
+    (0..chars).fold(0, |n, _| n * RADIX + RADIX)
+}
+
 pub(crate) fn precision(name: &str, chars: Option<u8>, bits: u8) -> Result<u8, Error> {
     let chars = chars
         .filter(|chars| (1..=23).contains(chars))
         .ok_or_else(|| Error(format!("{name}: chars must be 1..=23")))?;
-    // The largest encoding has `chars` digits, all with bijective value 36.
-    let max = (0..chars).fold(0, |n, _| n * RADIX + RADIX);
+    let max = max_value(chars);
     let expected = u128::BITS - max.leading_zeros();
     if u32::from(bits) != expected {
         return Err(Error(format!(
@@ -45,7 +49,16 @@ pub(crate) fn encode(name: &str, chars: u8, value: &FieldValue) -> Result<u128, 
     })
 }
 
-pub(crate) fn decode(mut number: u128, chars: u8) -> FieldValue {
+pub(crate) fn decode(name: &str, mut number: u128, chars: u8) -> Result<FieldValue, Error> {
+    if number == 0 {
+        return Err(Error(format!("{name}: UUID contains a blank text value (0)")));
+    }
+    let limit = max_value(chars);
+    if number > limit {
+        return Err(Error(format!(
+            "{name}: UUID text value {number} exceeds the maximum {limit} for {chars} chars"
+        )));
+    }
     let mut reversed = Vec::with_capacity(usize::from(chars));
     while number != 0 {
         number -= 1;
@@ -53,5 +66,7 @@ pub(crate) fn decode(mut number: u128, chars: u8) -> FieldValue {
         number /= RADIX;
     }
     reversed.reverse();
-    FieldValue::Text(String::from_utf8(reversed).expect("base-36 digits are ASCII"))
+    Ok(FieldValue::Text(
+        String::from_utf8(reversed).expect("base-36 digits are ASCII"),
+    ))
 }

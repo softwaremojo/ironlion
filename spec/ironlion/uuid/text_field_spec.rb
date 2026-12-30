@@ -65,5 +65,18 @@ RSpec.describe "Alphanumeric text fields" do
         IronLion::UUID::MissingValueError, /`subdomain chars: 6, from:/
       )
     end
+
+    it "rejects zero and out-of-range text bit patterns on parse" do
+      fmt = IronLion::UUID.define { code chars: 2 }
+      zero = IronLion::UUID::Layout.to_uuid(0)
+      all_ones = IronLion::UUID::Layout.to_uuid((1 << 122) - 1)
+      max_two = IronLion::UUID::Layout.to_uuid(1332 << (122 - 48 - 11))
+
+      expect { fmt.parse(zero).code }
+        .to raise_error(IronLion::UUID::ParseError, /blank/)
+      expect { fmt.parse(all_ones).code }
+        .to raise_error(IronLion::UUID::ParseError, /longer than 2 characters/)
+      expect(fmt.parse(max_two).code).to eq("zz")
+    end
   end
 end

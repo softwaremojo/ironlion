@@ -12,7 +12,12 @@ module IronLion
 
         def bits = Base36.bits(chars)
         def spec_options = { chars: chars }
-        def decode(raw) = Base36.decode(raw)
+
+        def decode(raw)
+          Base36.decode(raw, chars)
+        rescue ArgumentError => e
+          raise ParseError, "UUID text field #{e.message}"
+        end
 
         def encode_explicit(field, value)
           return super if value.is_a?(String) || value.is_a?(Symbol)

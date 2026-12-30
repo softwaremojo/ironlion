@@ -30,7 +30,12 @@ module IronLion
         text.each_char.reduce(0) { |number, char| (number * 36) + DIGITS.index(char) + 1 }
       end
 
-      def decode(number)
+      def decode(number, chars)
+        raise ArgumentError, "is blank (0)" unless number.positive?
+
+        limit = max(chars)
+        raise ArgumentError, "is longer than #{chars} characters (max #{limit}, got #{number})" if number > limit
+
         text = +""
         while number.positive?
           number -= 1

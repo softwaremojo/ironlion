@@ -49,6 +49,11 @@ module IronLion
       def decode(raw, resolution)
         base_cell = raw >> (3 * resolution)
         digits = raw & digit_mask(resolution)
+        unless base_cell.between?(0, MAX_BASE_CELL)
+          raise ArgumentError, "is not a valid H3 cell (base cell #{base_cell} exceeds #{MAX_BASE_CELL})"
+        end
+
+        check_digits!(digits, resolution)
 
         index = (MODE_CELL << 59) |
                 (resolution << 52) |

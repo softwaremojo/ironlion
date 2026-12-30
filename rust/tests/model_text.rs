@@ -109,3 +109,36 @@ fn text_encoding_rejects_invalid_values() {
         "{error}"
     );
 }
+
+#[test]
+fn text_decoding_rejects_zero_and_out_of_range_values() {
+    use ironlion_uuid::FieldValue::Text;
+
+    // chars: 2 requires 11 bits (max value = 36 + 36*36 = 1332 = "zz").
+    let mut layout = text_layout();
+    layout["fields"][1]["chars"] = 2.into();
+    layout["fields"][1]["bits"] = 11.into();
+    layout["fields"][2]["bits"] = 63.into();
+    layout["fields"][2]["offset"] = 59.into();
+    let format = Format::from_json(&layout.to_string()).unwrap();
+
+    // raw = 0 (blank)
+    let zero = Uuid::from_u128(0x0000_0000_0000_8000_8000_0000_0000_0000);
+    let error = format.decode(zero).unwrap_err().to_string();
+    assert!(error.starts_with("code:") && error.contains("0"), "{error}");
+
+    // raw = 2047 (all 1s in 11 bits, > 1332)
+    let overflow = Uuid::from_u128(0x0000_0000_0000_8fff_8000_0000_0000_0000);
+    let error = format.decode(overflow).unwrap_err().to_string();
+    assert!(
+        error.starts_with("code:") && error.contains("2047"),
+        "{error}"
+    );
+
+    // raw = 1332 ("zz", exact upper bound)
+    // 1332 = 0x534; upper 11 bits sit in payload bits 63..=73 (time is 48 bits).
+    // After the 4-bit version nibble, bits 0..10 of rand_a hold 1332 >> 0 = 0x534.
+    let max_two = Uuid::from_u128(0x0000_0000_0000_8a68_8000_0000_0000_0000);
+    let decoded = format.decode(max_two).unwrap();
+    assert_eq!(decoded["code"], Text("zz".into()));
+}

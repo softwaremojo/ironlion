@@ -50,6 +50,21 @@ RSpec.describe "Spatial fields" do
       it { rejects([37.77, -122.42], /is a coordinate/) }
       it { rejects(1.5, /not an H3 index/) }
 
+      it "rejects invalid H3 bit patterns on parse" do
+        fmt = IronLion::UUID.define { cell h3: 5 }
+        all_ones = IronLion::UUID::Layout.to_uuid((1 << 122) - 1)
+        expect { fmt.parse(all_ones).cell }
+          .to raise_error(IronLion::UUID::ParseError, /base cell 127/)
+
+        bad_base = IronLion::UUID::Layout.to_uuid(122 << (122 - 48 - 7))
+        expect { fmt.parse(bad_base).cell }
+          .to raise_error(IronLion::UUID::ParseError, /base cell 122/)
+
+        bad_digit = IronLion::UUID::Layout.to_uuid(0b111 << (122 - 48 - 22))
+        expect { fmt.parse(bad_digit).cell }
+          .to raise_error(IronLion::UUID::ParseError, /digit 5 is 7/)
+      end
+
       it "rejects resolutions H3 does not have" do
         expect do
           IronLion::UUID.define do

@@ -12,7 +12,12 @@ module IronLion
 
         def bits = IronLion::UUID::H3.bits(resolution)
         def spec_options = { resolution: resolution }
-        def decode(raw) = IronLion::UUID::H3.decode(raw, resolution)
+
+        def decode(raw)
+          IronLion::UUID::H3.decode(raw, resolution)
+        rescue ArgumentError => e
+          raise ParseError, "UUID H3 field #{e.message}"
+        end
 
         def encode(field, value)
           encode_spatial(field, value) { IronLion::UUID::H3.encode(value, resolution) }

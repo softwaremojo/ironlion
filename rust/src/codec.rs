@@ -98,7 +98,7 @@ impl Field {
             })?,
             Kind::Value | Kind::Counter | Kind::Random => raw,
             Kind::Spatial(spatial) => return spatial.decode(&self.name, raw as u128),
-            Kind::Text { chars } => return Ok(crate::text::decode(raw as u128, chars)),
+            Kind::Text { chars } => return crate::text::decode(&self.name, raw as u128, chars),
         }))
     }
 }
