@@ -60,9 +60,13 @@ module IronLion
       end
 
       def uninstall_sql
-        # Older installs still have the two-argument coordinate lookup helper.
-        names = FUNCTIONS + ["ironlion_row_geohash(jsonb, integer)"]
-        drops = names.map { "DROP FUNCTION IF EXISTS #{it} CASCADE;" }
+        # Older installs still have deprecated helper signatures. Drop them first
+        # so the unqualified DROP FUNCTION below never hits overload ambiguity.
+        legacy = [
+          "ironlion_row_geohash(jsonb, integer)",
+          "ironlion_row_model(jsonb, text)"
+        ]
+        drops = (legacy + FUNCTIONS).map { "DROP FUNCTION IF EXISTS #{it} CASCADE;" }
         "#{drops.join("\n")}\nDROP SEQUENCE IF EXISTS ironlion_seq;\n"
       end
 

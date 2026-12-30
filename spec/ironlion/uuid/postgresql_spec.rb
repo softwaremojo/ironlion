@@ -289,6 +289,56 @@ RSpec.describe IronLion::UUID::PostgreSQL, :postgresql do
       db.exec("ROLLBACK TO SAVEPOINT attempt")
     end
 
+    describe "with multiple model record_methods" do
+      def install_widget_trigger(column_type:)
+        spec = format.to_h
+        spec[:fields].find { |entry| entry[:kind] == :model }[:record_methods] =
+          %w[ironlion_model model_type_id]
+        generator = described_class.new(spec)
+        db.exec(generator.install_sql)
+        sql(
+          "CREATE TABLE widgets (id uuid PRIMARY KEY, ironlion_model text, " \
+          "model_type_id #{column_type}, tenant_id int, subdomain text)"
+        )
+        db.exec(generator.trigger_sql("widgets", model: 9))
+      end
+
+      it "resolves model fallbacks from multiple record_methods in order" do
+        install_widget_trigger(column_type: "int")
+        from_first = value(
+          "INSERT INTO widgets (ironlion_model, model_type_id, tenant_id, subdomain) " \
+          "VALUES ('12', 15, 1, 'a') RETURNING id"
+        )
+        from_fallback = value(
+          "INSERT INTO widgets (ironlion_model, model_type_id, tenant_id, subdomain) " \
+          "VALUES (NULL, 15, 1, 'a') RETURNING id"
+        )
+        from_trigger = value(
+          "INSERT INTO widgets (tenant_id, subdomain) VALUES (1, 'a') RETURNING id"
+        )
+
+        expect([from_first, from_fallback, from_trigger].map { decoded(it).to_h[:model] })
+          .to eq([12, 15, 9])
+      end
+
+      it "refuses a non-integer model value in a fallback column, naming that column" do
+        install_widget_trigger(column_type: "text")
+        db.exec("SAVEPOINT attempt")
+
+        expect do
+          sql(
+            "INSERT INTO widgets (ironlion_model, model_type_id, tenant_id, subdomain) " \
+            "VALUES (NULL, 'Widget', 1, 'a')"
+          )
+        end.to raise_error(
+          PG::InvalidTextRepresentation,
+          /model_type_id is 'Widget'; the database needs a model number/
+        )
+      ensure
+        db.exec("ROLLBACK TO SAVEPOINT attempt")
+      end
+    end
+
     it "fills an id column with another name" do
       sql("CREATE TABLE events (uuid uuid PRIMARY KEY, tenant_id int, subdomain text)")
       db.exec(postgresql.trigger_sql("events", model: 4, column: "uuid"))
@@ -407,8 +457,31 @@ RSpec.describe IronLion::UUID::PostgreSQL, :postgresql do
       expect(decoded(uuid, with: spatial).cell).to eq("8928308280fffff")
     end
 
-    it "uninstalls everything" do
+    it "replaces an older non-variadic ironlion_row_model signature on reinstall" do
+      sql(<<~SQL)
+        CREATE FUNCTION ironlion_row_model(row_data jsonb, model_column text) RETURNS numeric
+        LANGUAGE sql IMMUTABLE AS 'SELECT 0::numeric';
+      SQL
+
       install(format)
+
+      signatures = sql(<<~SQL).flatten
+        SELECT pg_get_function_identity_arguments(oid)
+        FROM pg_proc
+        WHERE proname = 'ironlion_row_model'
+          AND pronamespace = 'ironlion_spec'::regnamespace
+      SQL
+      expect(signatures).to eq(["row_data jsonb, VARIADIC columns text[]"])
+      query = "SELECT ironlion_row_model('{\"ironlion_model\": \"7\"}'::jsonb, 'ironlion_model')"
+      expect(value(query)).to eq("7")
+    end
+
+    it "uninstalls everything including an older ironlion_row_model signature" do
+      install(format)
+      sql(<<~SQL)
+        CREATE FUNCTION ironlion_row_model(row_data jsonb, model_column text) RETURNS numeric
+        LANGUAGE sql IMMUTABLE AS 'SELECT 0::numeric';
+      SQL
       db.exec(postgresql.uninstall_sql)
       count = value("SELECT count(*) FROM pg_proc WHERE proname LIKE 'ironlion%' AND " \
                     "pronamespace = 'ironlion_spec'::regnamespace")

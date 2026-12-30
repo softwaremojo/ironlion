@@ -258,23 +258,33 @@ BEGIN
 END
 $ironlion$;
 
--- A row's model number from its ironlion_<field> column, or NULL. Only
+-- The first non-null model number among a row's candidate columns, or NULL. Only
 -- integers: unlike Ruby, the database has no model table to look names up in.
-CREATE OR REPLACE FUNCTION ironlion_row_model(row_data jsonb, model_column text) RETURNS numeric
+DROP FUNCTION IF EXISTS ironlion_row_model(jsonb, text);
+CREATE OR REPLACE FUNCTION ironlion_row_model(
+  row_data jsonb,
+  VARIADIC columns text[]
+) RETURNS numeric
 LANGUAGE plpgsql IMMUTABLE AS $ironlion$
 DECLARE
-  _value text := row_data ->> model_column;
+  _column text;
+  _value text;
 BEGIN
-  IF _value IS NULL THEN
-    RETURN NULL;
-  END IF;
+  FOREACH _column IN ARRAY columns LOOP
+    _value := row_data ->> _column;
+    CONTINUE WHEN _value IS NULL;
 
-  IF _value !~ '^[0-9]+$' THEN
-    RAISE EXCEPTION 'The row''s % is %; the database needs a model number (an integer), '
-                    'since it has no model table to look names up in', model_column, quote_literal(_value)
-      USING ERRCODE = 'invalid_text_representation';
-  END IF;
+    IF _value !~ '^[0-9]+$' THEN
+      RAISE EXCEPTION
+        'The row''s % is %; the database needs a model number (an integer), '
+        'since it has no model table to look names up in',
+        _column, quote_literal(_value)
+        USING ERRCODE = 'invalid_text_representation';
+    END IF;
 
-  RETURN _value::numeric;
+    RETURN _value::numeric;
+  END LOOP;
+
+  RETURN NULL;
 END
 $ironlion$;
