@@ -1,6 +1,18 @@
 #!/bin/sh
-branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+set -e
+
+branch=$(git symbolic-ref --short HEAD 2>/dev/null || true)
 if [ "$branch" = "main" ]; then
   echo "error: committing directly on 'main' is disabled. Branch from origin/main and open a PR." >&2
   exit 1
+fi
+
+staged_rb=$(git diff --cached --name-only --diff-filter=ACMR -- '*.rb' '*.rake' 'Gemfile' 'Rakefile')
+if [ -n "$staged_rb" ]; then
+  if ! command -v bundle >/dev/null 2>&1 && [ -d "$HOME/.local/share/mise/shims" ]; then
+    PATH="$HOME/.local/share/mise/shims:$PATH"
+    export PATH
+  fi
+  git diff --cached --name-only -z --diff-filter=ACMR -- '*.rb' '*.rake' 'Gemfile' 'Rakefile' |
+    xargs -0 bundle exec rubocop --force-exclusion
 fi
