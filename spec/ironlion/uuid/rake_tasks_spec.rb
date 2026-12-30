@@ -12,8 +12,15 @@ RSpec.describe "ironlion rake tasks" do
   let(:pool) { instance_double(ActiveRecord::ConnectionAdapters::ConnectionPool) }
   let(:rails_app) { instance_double(Rails::Application, eager_load!: nil) }
 
-  before do
+  around do |example|
+    previous = Rake.application
     Rake.application = rake
+    example.run
+  ensure
+    Rake.application = previous
+  end
+
+  before do
     rake.define_task(Rake::Task, :environment)
     load task_path
 
