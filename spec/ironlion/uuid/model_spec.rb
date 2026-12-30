@@ -155,6 +155,101 @@ RSpec.describe "The model field" do
       expect(IronLion::UUID.find(uuid, format: format)).to eq([:found, uuid])
     end
 
+    it "returns an empty table when the file does not exist" do
+      expect(described_class.new(path).to_h).to eq({})
+    end
+
+    it "waits for an exclusive writer lock before reading the file" do
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, "models:\n  \"User\": 1\n")
+
+      result, error = read_during_locked_rewrite(path)
+
+      expect(error).to be_nil
+      expect(result).to eq("User" => 1, "Order" => 2)
+    end
+
+    it "does not rewrite the file when another writer already assigned the model" do
+      table = described_class.new(path)
+      expect(table.id_for("User")).to eq(1)
+
+      custom_yaml = "# custom comment\nmodels:\n  \"User\": 1\n  \"Order\": 2\n"
+      File.write(path, custom_yaml)
+      old_time = Time.now - 60
+      File.utime(old_time, old_time, path)
+      expected_mtime = File.mtime(path)
+
+      expect(table.id_for("Order")).to eq(2)
+      expect(table.to_h).to eq("User" => 1, "Order" => 2)
+      expect(File.read(path)).to eq(custom_yaml)
+      expect(File.mtime(path)).to eq(expected_mtime)
+    end
+
+    it "never exposes partial YAML or loses mappings under concurrent reads and writes" do
+      model_count = 60
+      status, read_errors = run_concurrent_writer_and_reader(path, model_count)
+
+      expect(status).to be_success
+      expect(read_errors).to be_empty
+      expect(described_class.new(path).to_h).to eq(model_count.times.to_h { |i| ["Model#{i}", i + 1] })
+    end
+
+    def read_during_locked_rewrite(file_path)
+      result = nil
+      error = nil
+      File.open(file_path, File::RDWR) do |writer|
+        writer.flock(File::LOCK_EX)
+        rewrite(writer, "models:\n  \"User\": [")
+        reader = Thread.new { result = described_class.new(file_path).to_h }
+        sleep 0.05
+        rewrite(writer, "models:\n  \"User\": 1\n  \"Order\": 2\n")
+        writer.flock(File::LOCK_UN)
+        reader.join
+      rescue StandardError => e
+        error = e
+      end
+      [result, error]
+    end
+
+    def rewrite(file, content)
+      file.rewind
+      file.write(content)
+      file.flush
+      file.truncate(file.pos)
+    end
+
+    def run_concurrent_writer_and_reader(file_path, model_count)
+      reader_table = described_class.new(file_path)
+      errors = []
+      done = false
+      writer_pid = fork do
+        writer_table = described_class.new(file_path)
+        model_count.times { |i| writer_table.id_for("Model#{i}") }
+        exit!(0)
+      rescue StandardError => e
+        warn e.full_message
+        exit!(1)
+      end
+      reader = Thread.new { errors.concat(poll_until_done(reader_table, file_path, model_count) { done }) }
+      _, status = Process.wait2(writer_pid)
+      done = true
+      reader.join
+      [status, errors]
+    end
+
+    def poll_until_done(reader_table, file_path, model_count)
+      until yield
+        reader_table.name_for(model_count + 1)
+        snapshot = described_class.new(file_path).to_h
+        if snapshot.values != snapshot.values.sort || snapshot.values.uniq.size != snapshot.size
+          raise "inconsistent snapshot: #{snapshot.inspect}"
+        end
+      end
+      []
+    rescue StandardError => e
+      [e]
+    end
+
     it "can be named by path in the format" do
       format = IronLion::UUID.define { |f| f.model bits: 8, table: path }
       format.generate(model: "User")

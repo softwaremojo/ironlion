@@ -96,7 +96,16 @@ module IronLion
       private
 
       def ids
-        @ids ||= path && File.exist?(path) ? read(File.read(path)) : {}.freeze
+        @ids ||= path ? read_file : {}.freeze
+      end
+
+      def read_file
+        File.open(path, File::RDONLY) do |file|
+          file.flock(File::LOCK_SH)
+          read(file.read)
+        end
+      rescue Errno::ENOENT
+        {}.freeze
       end
 
       def assign_in_memory(name, capacity)
@@ -114,12 +123,12 @@ module IronLion
           unless current.key?(name)
             id = next_id(current, capacity)
             current = current.merge(name => id)
+            file.rewind
+            file.write(dump(current))
+            file.flush
+            file.truncate(file.pos)
           end
 
-          file.rewind
-          file.write(dump(current))
-          file.flush
-          file.truncate(file.pos)
           @ids = current.freeze
         end
 
