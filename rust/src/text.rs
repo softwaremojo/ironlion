@@ -51,7 +51,9 @@ pub(crate) fn encode(name: &str, chars: u8, value: &FieldValue) -> Result<u128, 
 
 pub(crate) fn decode(name: &str, mut number: u128, chars: u8) -> Result<FieldValue, Error> {
     if number == 0 {
-        return Err(Error(format!("{name}: UUID contains a blank text value (0)")));
+        return Err(Error(format!(
+            "{name}: UUID contains a blank text value (0)"
+        )));
     }
     let limit = max_value(chars);
     if number > limit {
