@@ -21,10 +21,13 @@ module IronLion
     class Installer
       # from_fields names the format's fields with `from:` resolvers. When there
       # are any, IronLion::UUID::RecordIds mints ids in Ruby, and the report says why.
-      Report = Data.define(:installed, :skipped, :from_fields) do
-        def initialize(installed:, skipped:, from_fields: [])
+      # postgresql is false when the adapter is not PostgreSQL and nothing was attempted.
+      Report = Data.define(:installed, :skipped, :from_fields, :postgresql) do
+        def initialize(installed:, skipped:, from_fields: [], postgresql: true)
           super
         end
+
+        def postgresql? = postgresql
 
         def to_s
           lines = installed.map do |table, model|
@@ -73,7 +76,7 @@ module IronLion
       def postgresql? = connection.adapter_name.match?(/postg/i)
 
       def call
-        return Report.new(installed: [], skipped: []) unless postgresql?
+        return Report.new(installed: [], skipped: [], postgresql: false) unless postgresql?
 
         postgresql = PostgreSQL.new(format)
         connection.execute(postgresql.install_sql)

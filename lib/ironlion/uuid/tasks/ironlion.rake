@@ -9,7 +9,9 @@ namespace :ironlion do
       IronLion::UUID::Installer.new(connection).call
     end
 
-    if report.installed.empty? && report.skipped.empty?
+    if !report.postgresql?
+      puts "IronLion: skipped (PostgreSQL only)"
+    elsif report.installed.empty? && report.skipped.empty?
       puts "IronLion: installed; no tables use IronLion ids yet"
     else
       puts "IronLion:\n#{report}"

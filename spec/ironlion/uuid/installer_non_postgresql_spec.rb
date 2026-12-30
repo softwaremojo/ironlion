@@ -9,6 +9,7 @@ RSpec.describe IronLion::UUID::Installer do
     report = installer.call
     expect(report.installed).to be_empty
     expect(report.skipped).to be_empty
+    expect(report).not_to be_postgresql
     expect { installer.uninstall }.not_to raise_error
   end
 end
