@@ -70,6 +70,8 @@ jobs:
       - run: cargo +stable fmt --check
       - run: cargo +stable clippy --all-targets -- -D warnings
       - run: cargo +stable test --locked
+      - run: cargo +stable fmt --check --manifest-path benchmarks/bevy-spawn/Cargo.toml
+      - run: cargo +stable test --locked --manifest-path benchmarks/bevy-spawn/Cargo.toml
 
   # The main ruleset requires a check named `test`. Both the Ruby/PostgreSQL
   # matrix and the standalone Rust codec must pass.
