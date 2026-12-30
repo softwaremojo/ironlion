@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-Guidance for Claude Code when working in this repository.
+Guidance for coding agents when working in this repository.
 
 ## What this is
 
@@ -58,10 +58,15 @@ changing the Railtie, installer, `RecordIds` or generator, read `docs/rails.md`.
 ## Commands
 
 ```bash
-bundle exec rake      # specs + RuboCop (default task)
+git config core.hooksPath .githooks   # enable local pre-commit guard (blocks commits on main)
+bundle exec rake                     # specs + RuboCop (default task)
 bundle exec rspec
 bundle exec rubocop
 ```
+
+In non-interactive shells where `PATH` is minimal, ensure mise shims (`~/.local/share/mise/shims`),
+Homebrew (`/opt/homebrew/bin`, for `gh`), and PostgreSQL (`/opt/homebrew/opt/postgresql@17/bin`)
+are on `PATH`.
 
 `.envrc` exports `IRONLION_NODE=53` for local experiments. The spec suite
 clears all `IRONLION_*` variables around each example.

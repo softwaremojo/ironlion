@@ -3,7 +3,7 @@
 The house rules a reviewer holds a change to, beyond what RuboCop enforces.
 Each rule is marked **hard** (a breach is a defect) or **judgement** (weigh it
 against the surrounding code). Architecture and where things live are in
-`CLAUDE.md`; domain vocabulary is in `GLOSSARY.md`.
+`AGENTS.md`; domain vocabulary is in `GLOSSARY.md`.
 
 ## Ethos: write for the human eye
 
