@@ -28,7 +28,8 @@ README.md § Rails describes the behaviour users see; this file covers how it is
 
 ## Checking end to end
 
-The spec suite covers everything except the Railtie, the generator and the schema-load
-hook. To check those, generate a throwaway app outside the repo
+The spec suite covers `DatabaseTasks` (including multi-DB `load_schema`), the rake tasks,
+and `InstallGenerator` with stubs, plus real PostgreSQL for `Installer` and `RecordIds`.
+To verify the full Railtie boot in a real app, generate a throwaway app outside the repo
 (`rails new … --minimal --database=postgresql`), add this gem by `path:`, then run the
 generator, a migration and `bin/rails test`.

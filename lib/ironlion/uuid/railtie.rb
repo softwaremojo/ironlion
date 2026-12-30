@@ -42,8 +42,15 @@ module IronLion
         super.tap { IronLion::UUID::DatabaseTasks.install(migration_connection_pool) }
       end
 
-      def load_schema(...)
-        super.tap { IronLion::UUID::DatabaseTasks.install(migration_connection_pool) }
+      def load_schema(db_config, ...)
+        super.tap do
+          pool = migration_connection_pool
+          if db_config && pool.db_config != db_config
+            with_temporary_pool(db_config) { IronLion::UUID::DatabaseTasks.install(it) }
+          else
+            IronLion::UUID::DatabaseTasks.install(pool)
+          end
+        end
       end
 
       def self.install(pool)
