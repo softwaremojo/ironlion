@@ -17,9 +17,12 @@ module PostgreSQLHelpers
   # Read once at load time: spec_helper clears IRONLION_* around each example.
   REQUIRE_DATABASE = env_flag?(ENV.fetch("IRONLION_REQUIRE_DATABASE", nil))
 
-  def self.connection
-    return @connection if defined?(@connection)
+  BEGIN_SQL = "BEGIN; CREATE SCHEMA ironlion_spec; SET LOCAL search_path = ironlion_spec, public"
 
+  def self.connection
+    return @connection if defined?(@connection) && (@connection.nil? || @connection_pid == Process.pid)
+
+    @connection_pid = Process.pid
     @connection =
       begin
         require "pg"
@@ -28,6 +31,16 @@ module PostgreSQLHelpers
         @error = e
         nil
       end
+  end
+
+  def self.begin_spec_transaction
+    connection.exec(BEGIN_SQL)
+  rescue PG::ConnectionBad
+    # A forked child exiting normally can terminate the inherited socket;
+    # reset once before failing on a real database outage.
+    connection.reset
+    connection.set_notice_processor { nil }
+    connection.exec(BEGIN_SQL)
   end
 
   def self.error = @error
@@ -63,9 +76,7 @@ RSpec.configure do |config|
     if PostgreSQLHelpers.connection.nil?
       skip PostgreSQLHelpers.unavailable(PostgreSQLHelpers.error)
     else
-      db.exec(
-        "BEGIN; CREATE SCHEMA ironlion_spec; SET LOCAL search_path = ironlion_spec, public"
-      )
+      PostgreSQLHelpers.begin_spec_transaction
       begin
         example.run
       ensure
