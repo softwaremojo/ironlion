@@ -78,12 +78,14 @@ module IronLion
       end
 
       def object_coordinates(object)
-        methods = COORDINATE_METHODS.find do |pair|
-          pair.all? { object.respond_to?(it) }
-        end or return
+        COORDINATE_METHODS.each do |pair|
+          next unless pair.all? { object.respond_to?(it) }
 
-        position = methods.map { object.public_send(it) }
-        position if position.all?(Numeric)
+          position = pair.map { object.public_send(it) }
+          return position if position.all?(Numeric)
+        end
+
+        nil
       end
 
       def hash_coordinates(hash)

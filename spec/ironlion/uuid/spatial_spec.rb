@@ -125,6 +125,24 @@ RSpec.describe "Spatial fields" do
       expect(spot_for(shop).geohash).to eq("u4pruydqqvj")
     end
 
+    it "falls back to later coordinate pairs when an earlier pair is nil" do
+      dual = Struct.new(:latitude, :longitude, :lat, :lon, keyword_init: true)
+      shop = dual.new(latitude: nil, longitude: nil, lat: jutland[0], lon: jutland[1])
+      expect(spot_for(shop).geohash).to eq("u4pruydqqvj")
+    end
+
+    it "falls back to later coordinate pairs when an earlier pair is partial" do
+      dual = Struct.new(:latitude, :longitude, :lat, :lon, keyword_init: true)
+      shop = dual.new(latitude: -27.47, longitude: nil, lat: jutland[0], lon: jutland[1])
+      expect(spot_for(shop).geohash).to eq("u4pruydqqvj")
+    end
+
+    it "raises MissingValueError when no coordinate pair is complete" do
+      dual = Struct.new(:latitude, :longitude, :lat, :lon, keyword_init: true)
+      shop = dual.new(latitude: -27.47, longitude: nil, lat: nil, lon: 153.02)
+      expect { spot_for(shop) }.to raise_error(IronLion::UUID::MissingValueError)
+    end
+
     it "prefers a named attribute to the record's coordinates" do
       shop = Struct.new(:spot, :latitude, :longitude).new("ezs42ezs42e", *jutland)
       expect(spot_for(shop).geohash).to eq("ezs42ezs42e")
