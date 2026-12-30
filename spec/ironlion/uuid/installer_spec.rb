@@ -115,4 +115,22 @@ RSpec.describe IronLion::UUID::Installer, :active_record do
     order = Shop::Order.create!(tenant_id: 4)
     expect(IronLion::UUID.parse(order.id, format: plain).tenant).to eq(4)
   end
+
+  it "installs triggers for schema-qualified table names" do
+    connection.execute("CREATE SCHEMA billing")
+    connection.create_table("billing.invoices", id: :uuid, default: nil) do |t|
+      t.bigint :tenant_id
+    end
+    invoice_class = Class.new(Shop::Record) { self.table_name = "billing.invoices" }
+    stub_const("Shop::Invoice", invoice_class)
+    reset_schema_cache(Shop::Invoice)
+
+    report = described_class.new(
+      connection, format:, models: [Shop::Invoice]
+    ).call
+
+    expect(report.installed).to eq([["billing.invoices", "Shop::Invoice"]])
+    invoice = Shop::Invoice.create!(tenant_id: 9)
+    expect(parse(invoice.id).to_h).to include(tenant: 9, model: Shop::Invoice)
+  end
 end

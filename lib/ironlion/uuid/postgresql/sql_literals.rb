@@ -8,6 +8,10 @@ module IronLion
 
       def identifier(name) = %("#{name.to_s.gsub('"', '""')}")
 
+      def table_identifier(name)
+        name.to_s.split(".", -1).map { identifier(it) }.join(".")
+      end
+
       def literal(value)
         value.nil? ? "''" : "'#{value.to_s.gsub("'", "''")}'"
       end

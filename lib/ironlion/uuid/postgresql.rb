@@ -69,15 +69,16 @@ module IronLion
       # Gives a table ids on insert. `model` is the class (or name, or number)
       # whose number goes in the model field; `column` is the id column.
       def trigger_sql(table, model: nil, column: "id")
+        target = table_identifier(table)
         <<~SQL
-          DROP TRIGGER IF EXISTS ironlion_id ON #{identifier(table)};
-          CREATE TRIGGER ironlion_id BEFORE INSERT ON #{identifier(table)}
+          DROP TRIGGER IF EXISTS ironlion_id ON #{target};
+          CREATE TRIGGER ironlion_id BEFORE INSERT ON #{target}
             FOR EACH ROW EXECUTE FUNCTION ironlion_assign_id(#{literal(column)}, #{literal(model_id(model))});
         SQL
       end
 
       def drop_trigger_sql(table)
-        "DROP TRIGGER IF EXISTS ironlion_id ON #{identifier(table)};\n"
+        "DROP TRIGGER IF EXISTS ironlion_id ON #{table_identifier(table)};\n"
       end
 
       private

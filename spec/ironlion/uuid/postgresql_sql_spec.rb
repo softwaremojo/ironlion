@@ -168,6 +168,33 @@ RSpec.describe "PostgreSQL SQL generation" do
     end
   end
 
+  it "quotes schema and table segments separately in trigger_sql and drop_trigger_sql" do
+    postgresql = IronLion::UUID::PostgreSQL.new(formats[:minimal])
+
+    expect(postgresql.trigger_sql("billing.orders")).to eq(<<~SQL)
+      DROP TRIGGER IF EXISTS ironlion_id ON "billing"."orders";
+      CREATE TRIGGER ironlion_id BEFORE INSERT ON "billing"."orders"
+        FOR EACH ROW EXECUTE FUNCTION ironlion_assign_id('id', '');
+    SQL
+    expect(postgresql.drop_trigger_sql("billing.orders")).to eq(
+      "DROP TRIGGER IF EXISTS ironlion_id ON \"billing\".\"orders\";\n"
+    )
+  end
+
+  it "quotes unqualified names and escapes double quotes inside segments" do
+    postgresql = IronLion::UUID::PostgreSQL.new(formats[:minimal])
+
+    expect(postgresql.trigger_sql(:orders)).to include('ON "orders"')
+    expect(postgresql.drop_trigger_sql(:orders)).to eq(
+      "DROP TRIGGER IF EXISTS ironlion_id ON \"orders\";\n"
+    )
+    expect(postgresql.trigger_sql('my"schema.my"table'))
+      .to include('ON "my""schema"."my""table"')
+    expect(postgresql.drop_trigger_sql('my"schema.my"table')).to eq(
+      "DROP TRIGGER IF EXISTS ironlion_id ON \"my\"\"schema\".\"my\"\"table\";\n"
+    )
+  end
+
   it "rejects integer model IDs outside the field bounds" do
     format = IronLion::UUID.define { model bits: 3 }
     invalid = [-1, 8]
