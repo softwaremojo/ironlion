@@ -18,7 +18,7 @@ module IronLion
         }
 
         @mutex = Mutex.new
-        @last = sequence_max ? -1 : nil
+        @last = nil
         @sequence = 0
       end
 
@@ -32,7 +32,7 @@ module IronLion
         @mutex.synchronize do
           current = now
 
-          if current > @last
+          if @last.nil? || current > @last
             @last = current
             @sequence = 0
           elsif @sequence < @sequence_max

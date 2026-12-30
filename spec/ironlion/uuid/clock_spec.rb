@@ -27,6 +27,22 @@ RSpec.describe IronLion::UUID::Clock do
     expect(described_class.new(source: -> { 5 }).tick).to eq([5, nil])
   end
 
+  it "accepts negative pre-1970 timestamps on the first tick" do
+    expect(described_class.new(3, source: -> { -50_000 }).tick).to eq([-50_000, 0])
+    expect(described_class.new(3, source: -> { -1 }).tick).to eq([-1, 0])
+  end
+
+  it "keeps negative timestamps monotonic and borrows the next millisecond when exhausted" do
+    neg_now = [-50_000]
+    neg_clock = described_class.new(2, source: -> { neg_now.first })
+
+    expect(neg_clock.tick).to eq([-50_000, 0])
+    neg_now[0] = -60_000
+    expect(neg_clock.tick).to eq([-50_000, 1])
+    expect(neg_clock.tick).to eq([-50_000, 2])
+    expect(neg_clock.tick).to eq([-49_999, 0])
+  end
+
   it "never repeats under contention" do
     format = IronLion::UUID.define { sequence bits: 4 }
     threads = Array.new(8) do
